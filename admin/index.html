@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reiseblog</title>
+  <style>
+    :root {
+      --sage: #c7d6c1;
+      --sage-dark: #9fb6a1;
+      --sand: #f4f1ec;
+      --text: #2f3a33;
+      --accent: #e6cfc1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--sand);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--sage), var(--sage-dark));
+      padding: 4rem 1.5rem;
+      text-align: center;
+      color: white;
+    }
+
+    header h1 { margin: 0; font-size: 2.5rem; }
+    header p { font-size: 1.1rem; opacity: 0.95; }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    section { margin-bottom: 4rem; }
+
+    h2 {
+      margin-bottom: 1rem;
+      font-size: 1.8rem;
+      color: var(--sage-dark);
+    }
+
+    .post {
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+
+    .post h3 { margin-top: 0; }
+
+    .media {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .media img, .media video {
+      width: 100%;
+      border-radius: 12px;
+    }
+
+    footer {
+      background: var(--sage-dark);
+      color: white;
+      padding: 2rem 1rem;
+      text-align: center;
+    }
+
+    footer a { color: white; text-decoration: underline; }
+
+    /* Admin */
+    #admin {
+      background: #fff;
+      padding: 1.5rem;
+      border-radius: 16px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 0.6rem;
+      margin-bottom: 0.8rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-family: inherit;
+    }
+
+    button {
+      background: var(--sage-dark);
+      color: white;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Unser Reiseblog</h1>
+  <p>Geschichten, Orte & Erinnerungen</p>
+</header>
+
+<main>
+  <section id="posts">
+    <h2>Reiseberichte</h2>
+  </section>
+
+  <section id="about">
+    <h2>Über uns</h2>
+    <p>Wir lieben es, die Welt zu entdecken und unsere Erfahrungen festzuhalten. Dieser Blog ist unser digitales Reisetagebuch.</p>
+  </section>
+
+  <section id="admin">
+    <h2>Admin (passwortgeschützt)</h2>
+    <div id="login">
+      <input type="password" id="password" placeholder="Passwort" />
+      <button onclick="login()">Login</button>
+    </div>
+
+    <div id="editor" style="display:none;">
+      <input id="title" placeholder="Titel" />
+      <textarea id="text" placeholder="Text"></textarea>
+      <input id="images" type="file" accept="image/*" multiple />
+      <input id="video" type="file" accept="video/*" />
+      <button onclick="addPost()">Beitrag veröffentlichen</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>&copy; 2025 Reiseblog</p>
+  <p><a href="#about">Über uns</a> · Impressum</p>
+</footer>
+
+<script>
+  const PASSWORD = "admin123"; // ändern!
+
+  function login() {
+    if (document.getElementById('password').value === PASSWORD) {
+      document.getElementById('login').style.display = 'none';
+      document.getElementById('editor').style.display = 'block';
+    } else {
+      alert('Falsches Passwort');
+    }
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function addPost() {
+    const imageFiles = Array.from(images.files).slice(0, 5);
+    const videoFile = video.files[0];
+
+    const imageData = [];
+    for (const img of imageFiles) {
+      imageData.push(await fileToBase64(img));
+    }
+
+    const videoData = videoFile ? await fileToBase64(videoFile) : null;
+
+    const post = {
+      title: title.value,
+      text: text.value,
+      images: imageData,
+      video: videoData
+    };
+
+    const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+    posts.unshift(post);
+    localStorage.setItem('posts', JSON.stringify(posts));
+
+    title.value = text.value = '';
+    images.value = video.value = '';
+
+    renderPosts();
+  }
+
+  function renderPosts() {
+    const container = document.getElementById('posts');
+    container.innerHTML = '<h2>Reiseberichte</h2>';
+
+    const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+    posts.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'post';
+      el.innerHTML = `
+        <h3>${p.title}</h3>
+        <p>${p.text}</p>
+        <div class="media">
+          ${p.images.map(img => `<img src="${img}" />`).join('')}
+          ${p.video ? `<video controls src="${p.video}"></video>` : ''}
+        </div>
+      `;
+      container.appendChild(el);
+    });
+  }
+
+  renderPosts();
+</script>
+
+</body>
+
+<!-- ================= ADMIN CMS FILES ================= -->
+<!-- admin/index.html -->
+<!-- Diese Datei bitte als /admin/index.html anlegen -->
+
+<!--
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin – hoghisreiseblog</title>
+  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+</head>
+<body>
+</body>
+</html>
+-->
+
+<!-- admin/config.yml -->
+<!-- Diese Datei bitte als /admin/config.yml anlegen -->
+
+<!--
+backend:
+  name: git-gateway
+  branch: main
+
+media_folder: "uploads"
+public_folder: "/uploads"
+
+collections:
+  - name: "posts"
+    label: "Reisebeiträge"
+    folder: "content/posts"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "Titel", name: "title", widget: "string" }
+      - { label: "Datum", name: "date", widget: "datetime" }
+      - { label: "Text", name: "body", widget: "markdown" }
+      - label: "Bilder"
+        name: "images"
+        widget: "list"
+        max: 5
+        field: { label: "Bild", name: "image", widget: "image" }
+      - { label: "Video (optional)", name: "video", widget: "file", required: false }
+-->
+
